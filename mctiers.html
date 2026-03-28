@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>MCTiers FIXED</title>
+
+<style>
+body{margin:0;font-family:Arial;background:#0b1220;color:white}
+.header{padding:15px 30px;background:#0f172a;font-size:22px;font-weight:bold}
+
+.tabs{display:flex;gap:10px;padding:15px}
+.tab{padding:8px 12px;background:#0f172a;border:1px solid #1e293b;cursor:pointer}
+.tab.active{background:#1e293b}
+
+.row{display:flex;justify-content:space-between;background:#0f172a;margin:10px;padding:10px;border-radius:10px}
+
+.left{display:flex;gap:10px;align-items:center}
+.rank{width:30px}
+.gold{color:#facc15}.silver{color:#cbd5f5}.bronze{color:#f97316}
+
+.skin{width:70px;height:140px}
+
+input,select{
+  background:#020617;
+  color:white;
+  border:1px solid #1e293b;
+  border-radius:6px;
+  padding:3px;
+}
+
+.noteBox{width:120px;margin-top:4px}
+
+/* TIER COLORS */
+.tierTag{padding:3px 6px;border-radius:6px;font-size:12px;margin-top:3px;display:inline-block}
+
+.HT1{background:#22c55e;color:black}
+.HT2{background:#4ade80;color:black}
+.HT3{background:#86efac;color:black}
+.LT1{background:#facc15;color:black}
+.LT2{background:#f97316;color:white}
+.LT3{background:#ef4444;color:white}
+.NA{background:#334155}
+</style>
+</head>
+
+<body>
+
+<div class="header">MC TIERS</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchMode('overall',this)">Overall</div>
+  <div class="tab" onclick="switchMode('sword',this)">Sword</div>
+  <div class="tab" onclick="switchMode('axe',this)">Axe</div>
+</div>
+
+<div id="list"></div>
+
+<script>
+
+let modes={overall:[],sword:[],axe:[]};
+let current="overall";
+
+if(localStorage.getItem("tiers")){
+  modes=JSON.parse(localStorage.getItem("tiers"));
+}else{
+  let base=[
+    {name:"Lemon_mc12",points:0,tier:"N/A",note:""},
+    {name:"_ItzKlenn",points:0,tier:"N/A",note:""},
+    {name:"Wercah",points:0,tier:"N/A",note:""}
+  ];
+  modes.overall=JSON.parse(JSON.stringify(base));
+  modes.sword=JSON.parse(JSON.stringify(base));
+  modes.axe=JSON.parse(JSON.stringify(base));
+}
+
+function save(){
+  localStorage.setItem("tiers",JSON.stringify(modes));
+}
+
+function skin(n){
+  return `https://visage.surgeplay.com/full/128/${n}`;
+}
+
+function getIcon(tier){
+  if(!tier) return "https://minecraft.wiki/images/Wooden_Sword_JE2_BE2.png";
+  if(tier.startsWith("HT"))
+    return "https://minecraft.wiki/images/Diamond_Sword_JE3_BE3.png";
+  if(tier.startsWith("LT"))
+    return "https://minecraft.wiki/images/Iron_Sword_JE2_BE2.png";
+  return "https://minecraft.wiki/images/Wooden_Sword_JE2_BE2.png";
+}
+
+function render(){
+  let p=modes[current];
+  p.sort((a,b)=>b.points-a.points);
+
+  let html="";
+  p.forEach((pl,i)=>{
+    let tier = pl.tier || "N/A";
+    let tierClass = tier.replace(/[^A-Z0-9]/g,"") || "NA";
+
+    let c=i==0?"gold":i==1?"silver":i==2?"bronze":"";
+
+    html+=`
+    <div class="row">
+      <div class="left">
+        <div class="rank ${c}">${i+1}</div>
+
+        <img class="skin" src="${skin(pl.name)}"
+         onmousemove="rotate(event,this)">
+
+        <div>
+          <div>${pl.name}</div>
+
+          <img src="${getIcon(tier)}" width="20">
+
+          <br>
+
+          <select onchange="setTier('${pl.name}',this.value)">
+            ${["HT1","HT2","HT3","LT1","LT2","LT3","N/A"].map(t =>
+              `<option ${tier===t?"selected":""}>${t}</option>`
+            ).join("")}
+          </select>
+
+          <div class="tierTag ${tierClass}">
+            ${tier}
+          </div>
+
+          <input class="noteBox"
+            value="${pl.note||''}"
+            placeholder="Notes..."
+            onchange="setNote('${pl.name}',this.value)">
+
+          <div>${pl.points} pts</div>
+        </div>
+      </div>
+
+      <div>
+        <input type="number" value="${pl.points}"
+          onchange="setPts('${pl.name}',this.value)">
+        <button onclick="add('${pl.name}')">+10</button>
+      </div>
+    </div>
+    `;
+  });
+
+  document.getElementById("list").innerHTML=html;
+}
+
+// rotate
+function rotate(e,el){
+  let x=e.offsetX;
+  let y=e.offsetY;
+  el.style.transform=`rotateY(${x/2}deg) rotateX(${y/4}deg)`;
+}
+
+function setPts(n,v){
+  let p=modes[current].find(x=>x.name==n);
+  p.points=parseInt(v)||0;
+  save();render();
+}
+
+function add(n){
+  let p=modes[current].find(x=>x.name==n);
+  p.points+=10;
+  save();render();
+}
+
+function setTier(n,val){
+  let p=modes[current].find(x=>x.name==n);
+  p.tier=val;
+  save();render();
+}
+
+function setNote(n,val){
+  let p=modes[current].find(x=>x.name==n);
+  p.note=val;
+  save();
+}
+
+function switchMode(m,el){
+  current=m;
+  document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+  el.classList.add("active");
+  render();
+}
+
+render();
+
+</script>
+
+</body>
+</html>
